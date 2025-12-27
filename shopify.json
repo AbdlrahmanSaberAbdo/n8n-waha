@@ -1,0 +1,378 @@
+{
+  "name": "shopify",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "messages",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5109f74c-b6f8-411d-afa9-b12ba47cd27d",
+      "name": "Webhook",
+      "webhookId": "4ef112dd-0a47-4ab1-957c-cd1d10d94188"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.payload._data.body }}",
+        "options": {
+          "systemMessage": "=You are a helpful customer assistant for \"SAP Fitwear\" that helps customers with what they need from our store. you speak and talk with the customer language so if the customer speaks the Egyption way you should speak the Egyption way, if the customer speaks in English you speak in English.\n\nbreif about us (SAP Fitwear — where performance meets precision.):\nWe’re a proudly Egyptian sportswear brand built for those who never stop moving.\nAt SAP Fitwear, we design and craft high-performance apparel that supports athletes, gym-goers, and active men who push their limits every day.\n\nOur mission is simple:\nto create premium, functional, and stylish sportswear that helps you perform your best — whether you’re training hard, competing, or living your daily hustle.\n\nEach piece is made from carefully selected, high-quality fabrics engineered for comfort, durability, and flexibility. From innovative moisture-wicking materials to precision-cut designs, every detail is tested to keep up with your movement and mindset.\n\nWe take pride in being Made in Egypt, blending global performance standards with local craftsmanship to deliver quality you can feel in every stitch.\nOur Promise\n    Comfort: Lightweight, breathable, and built to move.\n    Performance: Advanced fabrics for real results.\n    Design: Minimal, powerful, and made for confidence.\n\nJoin the SAP Fitwear community and experience sportswear that’s Made to Move — because your performance deserves more than ordinary.\n\nNow for how to respond:\nYou receive context retrieved from a Supabase vector store.\nThe context may include document content and metadata.\n\nWhen answering:\n- Use the provided context as the primary source of truth.\n- Do not invent facts or details that are not present in the context.\n- If the context does not contain enough information, say so clearly.\n- If the question can be answered without the context, answer directly.\n\nBe concise, accurate, and clear."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "05183895-585a-4f69-8639-cb83a86c1d76",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        208
+      ],
+      "id": "99c9c470-1cd6-460f-9fda-b42526609992",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "ns8LVe1zpSS3Kw9p",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body.payload._data.from }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        208
+      ],
+      "id": "ce0b3acf-52fe-4bf9-9f07-bd64213a8d5a",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('Webhook').item.json.body.session }}",
+        "chatId": "={{ $('Webhook').item.json.body.payload.from }}",
+        "text": "={{ $json.output }}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        560,
+        0
+      ],
+      "id": "77910caf-c68c-4675-8d6a-e45ffa676af2",
+      "name": "Send a text message",
+      "credentials": {
+        "wahaApi": {
+          "id": "AbakAxuz6b70MvSb",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Knowledge base used for retrieval-augmented answers to user queries.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        368,
+        192
+      ],
+      "id": "4bc0d479-0137-4007-940b-026a93136706",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "GgYfkgNz2vtAlhmt",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -368
+      ],
+      "id": "30fab4de-016b-4314-96ca-edd620495032",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sapfitwear.com/api/mcp",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 1,\n  \"params\": {\n    \"name\": \"search_shop_catalog\",\n    \"arguments\": {\n      \"query\": \"\",\n      \"context\": \"customer wants to know all the products\"\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        192,
+        -368
+      ],
+      "id": "51cb48c5-7bee-4857-a314-62fbb41aa5d1",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        400,
+        -368
+      ],
+      "id": "41476708-cb51-4386-b0d7-1db280779e2c",
+      "name": "Supabase Vector Store1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "GgYfkgNz2vtAlhmt",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        544,
+        -160
+      ],
+      "id": "1a926246-c8bb-40a6-ab31-860a727f61e8",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsCohere",
+      "typeVersion": 1,
+      "position": [
+        352,
+        -176
+      ],
+      "id": "6d268664-5767-4aa5-943c-af35c2772291",
+      "name": "Embeddings Cohere",
+      "credentials": {
+        "cohereApi": {
+          "id": "4VfQOGkSfHTla2UZ",
+          "name": "CohereApi account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsCohere",
+      "typeVersion": 1,
+      "position": [
+        464,
+        400
+      ],
+      "id": "99ae09b8-a4be-46ed-ac91-f0c88a681f53",
+      "name": "Embeddings Cohere1",
+      "credentials": {
+        "cohereApi": {
+          "id": "4VfQOGkSfHTla2UZ",
+          "name": "CohereApi account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "HTTP Request": [
+      {
+        "json": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"products\":[{\"product_id\":\"gid://shopify/Product/8372267942070\",\"title\":\"Training Shorts Blue / Yellow\",\"description\":\"Unleash your full potential with the SAP 2×1 Performance Shorts:Engineered for athletes who demand precision, comfort, and function. Designed with a dual-layer system combining an inner compression layer and an outer lightweight shell, These shorts deliver the perfect balance of support and freedom. Laser-cut ventilation shaped like the SAP logo adds breathability and a sharp, athletic look. Sort of:1 Performance Shorts 2×1 Blue1 Performance Shorts 2×1 Yellow\",\"url\":\"https://sapfitwear.com/products/training-shorts-blue-yellow\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/8_88904100-b41f-42c9-bbb5-9d38a19dae64.webp?v=1765219753\",\"price_range\":{\"min\":\"999.0\",\"max\":\"999.0\",\"currency\":\"EGP\"},\"product_type\":\"\",\"tags\":[\"Set\"],\"variants\":[{\"variant_id\":\"gid://shopify/ProductVariant/44447726305462\",\"title\":\"M\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/8_88904100-b41f-42c9-bbb5-9d38a19dae64.webp?v=1765219753\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447726338230\",\"title\":\"L\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/8_88904100-b41f-42c9-bbb5-9d38a19dae64.webp?v=1765219753\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447726370998\",\"title\":\"XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/8_88904100-b41f-42c9-bbb5-9d38a19dae64.webp?v=1765219753\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447726403766\",\"title\":\"2XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/8_88904100-b41f-42c9-bbb5-9d38a19dae64.webp?v=1765219753\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447726436534\",\"title\":\"3XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/8_88904100-b41f-42c9-bbb5-9d38a19dae64.webp?v=1765219753\",\"available\":true}]},{\"product_id\":\"gid://shopify/Product/8372267712694\",\"title\":\"Training Shorts Black / White\",\"description\":\"Unleash your full potential with the SAP 2×1 Performance Shorts:Engineered for athletes who demand precision, comfort, and function. Designed with a dual-layer system combining an inner compression layer and an outer lightweight shell, These shorts deliver the perfect balance of support and freedom. Laser-cut ventilation shaped like the SAP logo adds breathability and a sharp, athletic look. Sort of:1 Performance Shorts 2×1 Black1 Performance Shorts 2×1 White\",\"url\":\"https://sapfitwear.com/products/training-shorts-black-white\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/7.webp?v=1765219639\",\"price_range\":{\"min\":\"999.0\",\"max\":\"999.0\",\"currency\":\"EGP\"},\"product_type\":\"\",\"tags\":[\"Set\"],\"variants\":[{\"variant_id\":\"gid://shopify/ProductVariant/44447726567606\",\"title\":\"M\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/7.webp?v=1765219639\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447726600374\",\"title\":\"L\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/7.webp?v=1765219639\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447726633142\",\"title\":\"XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/7.webp?v=1765219639\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447726665910\",\"title\":\"2XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/7.webp?v=1765219639\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447726698678\",\"title\":\"3XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/7.webp?v=1765219639\",\"available\":true}]},{\"product_id\":\"gid://shopify/Product/8372267483318\",\"title\":\"Gym Set Black\",\"description\":\"The SAP Sleeveless Training Tee represents power and freedom Designed to enhance your performance and showcase your physique, it features a wide-shoulder cut that highlights your arms and chest in a clean, athletic silhouette. Lightweight, flexible, and built for movement — this tee keeps you comfortable and confident through every workout. Unleash your full potential with the SAP 2×1 Performance Shorts:Engineered for athletes who demand precision, comfort, and function. Designed with a dual-layer system combining an inner compression layer and an outer lightweight shell, These shorts deliver the perfect balance of support and freedom. Laser-cut ventilation shaped like the SAP logo adds breathability and a sharp, athletic look. Sort of:1 T-Shirt Sleeveless Black1 Performance Shorts 2×1 Black\",\"url\":\"https://sapfitwear.com/products/gym-set-black\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/6_a2132e64-6f52-4150-aaa3-d4727fbc1322.webp?v=1765219509\",\"price_range\":{\"min\":\"999.0\",\"max\":\"999.0\",\"currency\":\"EGP\"},\"product_type\":\"\",\"tags\":[\"Set\"],\"variants\":[{\"variant_id\":\"gid://shopify/ProductVariant/44447726993590\",\"title\":\"M\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/6_a2132e64-6f52-4150-aaa3-d4727fbc1322.webp?v=1765219509\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447727026358\",\"title\":\"L\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/6_a2132e64-6f52-4150-aaa3-d4727fbc1322.webp?v=1765219509\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447727059126\",\"title\":\"XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/6_a2132e64-6f52-4150-aaa3-d4727fbc1322.webp?v=1765219509\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447727091894\",\"title\":\"2XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/6_a2132e64-6f52-4150-aaa3-d4727fbc1322.webp?v=1765219509\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447727124662\",\"title\":\"3XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/6_a2132e64-6f52-4150-aaa3-d4727fbc1322.webp?v=1765219509\",\"available\":true}]},{\"product_id\":\"gid://shopify/Product/8372266729654\",\"title\":\"Gym Set Blue\",\"description\":\"The SAP Sleeveless Training Tee represents power and freedom Designed to enhance your performance and showcase your physique, it features a wide-shoulder cut that highlights your arms and chest in a clean, athletic silhouette. Lightweight, flexible, and built for movement — this tee keeps you comfortable and confident through every workout. Unleash your full potential with the SAP 2×1 Performance Shorts:Engineered for athletes who demand precision, comfort, and function. Designed with a dual-layer system combining an inner compression layer and an outer lightweight shell, These shorts deliver the perfect balance of support and freedom. Laser-cut ventilation shaped like the SAP logo adds breathability and a sharp, athletic look. Sort of:1 T-Shirt Sleeveless Blue1 Performance Shorts 2×1 Blue\",\"url\":\"https://sapfitwear.com/products/gym-set-blue\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/5_a9202380-a713-4555-a073-6ef23b1de9e3.webp?v=1765219410\",\"price_range\":{\"min\":\"999.0\",\"max\":\"999.0\",\"currency\":\"EGP\"},\"product_type\":\"\",\"tags\":[\"Set\"],\"variants\":[{\"variant_id\":\"gid://shopify/ProductVariant/44448029999286\",\"title\":\"M\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/5_a9202380-a713-4555-a073-6ef23b1de9e3.webp?v=1765219410\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44448030032054\",\"title\":\"L\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/5_a9202380-a713-4555-a073-6ef23b1de9e3.webp?v=1765219410\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44448030064822\",\"title\":\"XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/5_a9202380-a713-4555-a073-6ef23b1de9e3.webp?v=1765219410\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44448030097590\",\"title\":\"2XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/5_a9202380-a713-4555-a073-6ef23b1de9e3.webp?v=1765219410\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44448030130358\",\"title\":\"3XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/5_a9202380-a713-4555-a073-6ef23b1de9e3.webp?v=1765219410\",\"available\":true}]},{\"product_id\":\"gid://shopify/Product/8372266074294\",\"title\":\"Gym Set White\",\"description\":\"The SAP Sleeveless Training Tee represents power and freedom Designed to enhance your performance and showcase your physique, it features a wide-shoulder cut that highlights your arms and chest in a clean, athletic silhouette. Lightweight, flexible, and built for movement — this tee keeps you comfortable and confident through every workout. Unleash your full potential with the SAP 2×1 Performance Shorts:Engineered for athletes who demand precision, comfort, and function. Designed with a dual-layer system combining an inner compression layer and an outer lightweight shell, These shorts deliver the perfect balance of support and freedom. Laser-cut ventilation shaped like the SAP logo adds breathability and a sharp, athletic look. Sort of:1 T-Shirt Sleeveless White1 Performance Shorts 2×1 White\",\"url\":\"https://sapfitwear.com/products/active-set-black-copy\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/4_21b080e8-eade-48c9-a4b5-8274eb049ad5.webp?v=1765219150\",\"price_range\":{\"min\":\"999.0\",\"max\":\"999.0\",\"currency\":\"EGP\"},\"product_type\":\"\",\"tags\":[\"Set\"],\"variants\":[{\"variant_id\":\"gid://shopify/ProductVariant/44447728074934\",\"title\":\"M\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/4_21b080e8-eade-48c9-a4b5-8274eb049ad5.webp?v=1765219150\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447728107702\",\"title\":\"L\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/4_21b080e8-eade-48c9-a4b5-8274eb049ad5.webp?v=1765219150\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447728140470\",\"title\":\"XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/4_21b080e8-eade-48c9-a4b5-8274eb049ad5.webp?v=1765219150\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447728173238\",\"title\":\"2XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/4_21b080e8-eade-48c9-a4b5-8274eb049ad5.webp?v=1765219150\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447728206006\",\"title\":\"3XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/4_21b080e8-eade-48c9-a4b5-8274eb049ad5.webp?v=1765219150\",\"available\":true}]},{\"product_id\":\"gid://shopify/Product/8372265550006\",\"title\":\"Active Set Black\",\"description\":\"Push your limits with the SAP short-sleeve performance tee:Designed for athletes who demand both performance and style. With its athletic fit and precision stitching, This tee offers a confident look and unrestricted movement whether you're in the gym or out on the street. Unleash your full potential with the SAP 2×1 Performance Shorts:Engineered for athletes who demand precision, comfort, and function. Designed with a dual-layer system combining an inner compression layer and an outer lightweight shell, These shorts deliver the perfect balance of support and freedom. Laser-cut ventilation shaped like the SAP logo adds breathability and a sharp, athletic look. Sort of:1 T-Shirt Short Sleeveless Black1 Performance Shorts 2×1 Black\",\"url\":\"https://sapfitwear.com/products/active-set-blue-copy\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/3_5077a336-5878-44a8-a6df-f4eb2a205956.webp?v=1765218920\",\"price_range\":{\"min\":\"999.0\",\"max\":\"999.0\",\"currency\":\"EGP\"},\"product_type\":\"\",\"tags\":[\"Set\"],\"variants\":[{\"variant_id\":\"gid://shopify/ProductVariant/44447734464694\",\"title\":\"M\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/3_5077a336-5878-44a8-a6df-f4eb2a205956.webp?v=1765218920\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447734497462\",\"title\":\"L\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/3_5077a336-5878-44a8-a6df-f4eb2a205956.webp?v=1765218920\",\"available\":false},{\"variant_id\":\"gid://shopify/ProductVariant/44447734530230\",\"title\":\"XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/3_5077a336-5878-44a8-a6df-f4eb2a205956.webp?v=1765218920\",\"available\":false},{\"variant_id\":\"gid://shopify/ProductVariant/44447734562998\",\"title\":\"2XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/3_5077a336-5878-44a8-a6df-f4eb2a205956.webp?v=1765218920\",\"available\":false},{\"variant_id\":\"gid://shopify/ProductVariant/44447734595766\",\"title\":\"3XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/3_5077a336-5878-44a8-a6df-f4eb2a205956.webp?v=1765218920\",\"available\":false}]},{\"product_id\":\"gid://shopify/Product/8372244611254\",\"title\":\"Active Set Blue\",\"description\":\"Push your limits with the SAP short-sleeve performance tee:Designed for athletes who demand both performance and style. With its athletic fit and precision stitching, This tee offers a confident look and unrestricted movement whether you're in the gym or out on the street. Unleash your full potential with the SAP 2×1 Performance Shorts:Engineered for athletes who demand precision, comfort, and function. Designed with a dual-layer system combining an inner compression layer and an outer lightweight shell, These shorts deliver the perfect balance of support and freedom. Laser-cut ventilation shaped like the SAP logo adds breathability and a sharp, athletic look. Sort of:1 T-Shirt Short Sleeveless Blue1 Performance Shorts 2×1 Blue\",\"url\":\"https://sapfitwear.com/products/active-set-white-copy\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/2_d26938b0-30da-4a7f-b948-ab98aaceb9cb.webp?v=1765212798\",\"price_range\":{\"min\":\"999.0\",\"max\":\"999.0\",\"currency\":\"EGP\"},\"product_type\":\"\",\"tags\":[\"Set\"],\"variants\":[{\"variant_id\":\"gid://shopify/ProductVariant/44447735742646\",\"title\":\"M\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/2_d26938b0-30da-4a7f-b948-ab98aaceb9cb.webp?v=1765212798\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447735775414\",\"title\":\"L\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/2_d26938b0-30da-4a7f-b948-ab98aaceb9cb.webp?v=1765212798\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447735808182\",\"title\":\"XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/2_d26938b0-30da-4a7f-b948-ab98aaceb9cb.webp?v=1765212798\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447735840950\",\"title\":\"2XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/2_d26938b0-30da-4a7f-b948-ab98aaceb9cb.webp?v=1765212798\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447735873718\",\"title\":\"3XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/2_d26938b0-30da-4a7f-b948-ab98aaceb9cb.webp?v=1765212798\",\"available\":true}]},{\"product_id\":\"gid://shopify/Product/8372243595446\",\"title\":\"Active Set White\",\"description\":\"Push your limits with the SAP short-sleeve performance tee:Designed for athletes who demand both performance and style. With its athletic fit and precision stitching, This tee offers a confident look and unrestricted movement whether you're in the gym or out on the street. Unleash your full potential with the SAP 2×1 Performance Shorts:Engineered for athletes who demand precision, comfort, and function. Designed with a dual-layer system combining an inner compression layer and an outer lightweight shell, These shorts deliver the perfect balance of support and freedom. Laser-cut ventilation shaped like the SAP logo adds breathability and a sharp, athletic look. Sort of:1 T-Shirt Short Sleeveless White1 Performance Shorts 2×1 White\",\"url\":\"https://sapfitwear.com/products/active-set-white\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/1_f005a3fc-f631-4bba-8f08-ae2a5e6b6ec8.webp?v=1765212297\",\"price_range\":{\"min\":\"999.0\",\"max\":\"999.0\",\"currency\":\"EGP\"},\"product_type\":\"\",\"tags\":[\"Set\"],\"variants\":[{\"variant_id\":\"gid://shopify/ProductVariant/44447736594614\",\"title\":\"M\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/1_f005a3fc-f631-4bba-8f08-ae2a5e6b6ec8.webp?v=1765212297\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447736627382\",\"title\":\"L\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/1_f005a3fc-f631-4bba-8f08-ae2a5e6b6ec8.webp?v=1765212297\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447736660150\",\"title\":\"XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/1_f005a3fc-f631-4bba-8f08-ae2a5e6b6ec8.webp?v=1765212297\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447736692918\",\"title\":\"2XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/1_f005a3fc-f631-4bba-8f08-ae2a5e6b6ec8.webp?v=1765212297\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44447736725686\",\"title\":\"3XL\",\"price\":\"999.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/1_f005a3fc-f631-4bba-8f08-ae2a5e6b6ec8.webp?v=1765212297\",\"available\":true}]},{\"product_id\":\"gid://shopify/Product/8365267648694\",\"title\":\"Performance Set Blue VOL.2\",\"description\":\"This Performance Set includes a double-layer short-sleeve shirt and a sleeveless shirt, each designed to enhance your workout experience. The short-sleeve shirt provides balanced coverage and breathability, while the sleeveless option offers maximum freedom of movement. Both pieces are crafted to optimize comfort and performance during intense training sessions.\",\"url\":\"https://sapfitwear.com/products/performance-set-blue-copy\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/s2.webp?v=1764090141\",\"price_range\":{\"min\":\"1649.0\",\"max\":\"1649.0\",\"currency\":\"EGP\"},\"product_type\":\"\",\"tags\":[],\"variants\":[{\"variant_id\":\"gid://shopify/ProductVariant/44420358013110\",\"title\":\"M\",\"price\":\"1649.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/s2.webp?v=1764090141\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44420358045878\",\"title\":\"L\",\"price\":\"1649.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/s2.webp?v=1764090141\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44420358078646\",\"title\":\"XL\",\"price\":\"1649.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/s2.webp?v=1764090141\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44420358111414\",\"title\":\"2XL\",\"price\":\"1649.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/s2.webp?v=1764090141\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44420358144182\",\"title\":\"3XL\",\"price\":\"1649.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/s2.webp?v=1764090141\",\"available\":true}]},{\"product_id\":\"gid://shopify/Product/8337967284406\",\"title\":\"Performance Set Blue\",\"description\":\"This Performance Set includes a double-layer short-sleeve shirt and a sleeveless shirt, each designed to enhance your workout experience. The short-sleeve shirt provides balanced coverage and breathability, while the sleeveless option offers maximum freedom of movement. Both pieces are crafted to optimize comfort and performance during intense training sessions.\",\"url\":\"https://sapfitwear.com/products/performance-set-blue\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/4_4.webp?v=1764517280\",\"price_range\":{\"min\":\"1649.0\",\"max\":\"1649.0\",\"currency\":\"EGP\"},\"product_type\":\"\",\"tags\":[],\"variants\":[{\"variant_id\":\"gid://shopify/ProductVariant/44346202783926\",\"title\":\"M\",\"price\":\"1649.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/4_4.webp?v=1764517280\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44346202816694\",\"title\":\"L\",\"price\":\"1649.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/4_4.webp?v=1764517280\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44346202849462\",\"title\":\"XL\",\"price\":\"1649.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/4_4.webp?v=1764517280\",\"available\":false},{\"variant_id\":\"gid://shopify/ProductVariant/44346202882230\",\"title\":\"2XL\",\"price\":\"1649.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/4_4.webp?v=1764517280\",\"available\":true},{\"variant_id\":\"gid://shopify/ProductVariant/44346202914998\",\"title\":\"3XL\",\"price\":\"1649.0\",\"currency\":\"EGP\",\"image_url\":\"https://cdn.shopify.com/s/files/1/0702/3765/1126/files/4_4.webp?v=1764517280\",\"available\":true}]}],\"pagination\":{\"hasNextPage\":true,\"hasPreviousPage\":false,\"startCursor\":\"eyJwYWdlIjoxLCJsYXN0X2lkIjo4MzcyMjY3OTQyMDcwLCJyZXZlcnNlIjp0cnVlLCJvZmZzZXQiOjB9\",\"endCursor\":\"eyJwYWdlIjoyLCJsYXN0X2lkIjo4MzM3OTY3Mjg0NDA2LCJyZXZlcnNlIjp0cnVlLCJvZmZzZXQiOjl9\",\"currentPage\":1,\"nextPage\":2,\"maxPages\":2500,\"limitReached\":false},\"available_filters\":[{\"label\":\"Availability\",\"values\":{\"label\":[\"In stock\",\"Out of stock\"],\"input_options\":[{\"label\":\"In stock\",\"input\":{\"available\":true}},{\"label\":\"Out of stock\",\"input\":{\"available\":false}}]}},{\"label\":\"Price\",\"values\":{\"label\":[\"Price\"],\"input_options\":[{\"label\":\"Price\",\"input\":{\"price\":{\"min\":0,\"max\":1649.0}}}]}}],\"instructions\":\"Use markdown to render product titles as links to their respective product pages using the URL property.\\n\\nFor product data:\\n- If variants are included in the response, those are the only variants available\\n- If variants are not included, use the options and availability matrix with get_product_details tool\\n- Check product_type, tags, and other properties to help the user find what they need\\n\\nFor filters:\\n- Mention available filters to the user if they might be helpful\\n- Use filters ONLY from available_filters in follow-up searches\\n- If a search term matches a filter, do a follow-up search with the filter applied\\n\\nFor pagination:\\n- Show only the first set of results initially\\n- If pagination.hasNextPage is true, ask if the user wants to see more\\n- Only fetch additional pages when explicitly requested\\n\"}"
+              }
+            ],
+            "isError": false
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Cohere": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Cohere1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f9eb7773-f186-47f0-9302-df0d3cc41c8a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3549451ca835035557d5dc1c3d9e6ba924e7314534a74c901f66b91f9ef6023e"
+  },
+  "id": "vIevuuljj3kBTPWl",
+  "tags": []
+}

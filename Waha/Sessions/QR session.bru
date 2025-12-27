@@ -1,0 +1,24 @@
+meta {
+  name: QR session
+  type: http
+  seq: 1
+}
+
+get {
+  url: http://localhost:3000/api/screenshot?session=default
+  body: none
+  auth: inherit
+}
+
+params:query {
+  session: default
+}
+
+headers {
+  X-Api-Key: your_waha_api_key_here
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

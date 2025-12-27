@@ -1,0 +1,20 @@
+meta {
+  name: chats
+  type: http
+  seq: 1
+}
+
+get {
+  url: http://localhost:3000/api/default/chats
+  body: none
+  auth: inherit
+}
+
+headers {
+  X-Api-Key: your_waha_api_key_here
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Start session
+  type: http
+  seq: 5
+}
+
+post {
+  url: http://localhost:3000/api/sessions/default/start
+  body: json
+  auth: inherit
+}
+
+headers {
+  X-Api-Key: your_waha_api_key_here
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
